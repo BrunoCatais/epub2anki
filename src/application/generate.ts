@@ -143,14 +143,19 @@ async function runGenerateInner(
 
   // 8. Process batches
   const totalBatches = batches.length;
+  let totalCards = stateManager.getAllCards().length;
+  const startTime = Date.now();
 
   for (let i = 0; i < pendingBatches.length; i++) {
     if (isInterrupted()) break;
 
     const batch = pendingBatches[i];
     const globalIndex = batches.findIndex((b) => b.batchId === batch.batchId) + 1;
+    const elapsed = ((Date.now() - startTime) / 1000).toFixed(0);
 
-    console.log(`Processing batch ${globalIndex}/${totalBatches}...`);
+    console.log(
+      `[${globalIndex}/${totalBatches}] Processing batch (${totalCards} cards so far, ${elapsed}s elapsed)...`,
+    );
 
     try {
       const prompt = buildCardPrompt(batch, config);
@@ -158,17 +163,17 @@ async function runGenerateInner(
       const cards = parseCardResponse(response);
 
       await stateManager.markBatchDone(batch.batchId, cards);
+      totalCards += cards.length;
 
       if (cards.length === 0) {
-        console.log('  Done: 0 cards (LLM discarded all candidates in this batch)');
+        console.log('  → 0 cards (LLM discarded all candidates)');
       } else {
-        console.log(`  Done: ${cards.length} cards generated`);
+        console.log(`  → +${cards.length} cards`);
       }
-      console.log('  Checkpoint saved');
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : String(err);
       await stateManager.markBatchError(batch.batchId, message);
-      console.warn(`  Error: ${message} — marked as error, continuing...`);
+      console.warn(`  ✗ Error: ${message}`);
     }
 
     // Rate limiting delay (skip after last batch or if interrupted)

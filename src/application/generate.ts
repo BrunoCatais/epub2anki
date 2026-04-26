@@ -7,7 +7,7 @@ import type {
   Card,
 } from '../domain/types.js';
 import { splitIntoBatches } from '../domain/candidates.js';
-import { enforceRepetitionPolicy } from '../domain/dedup.js';
+import { enforceRepetitionPolicy, deduplicateCards } from '../domain/dedup.js';
 import { parseEpub } from '../infra/epub/parser.js';
 import { createLLMClient } from '../infra/llm/client.js';
 import { buildCardPrompt, parseCardResponse } from '../infra/llm/prompts.js';
@@ -274,7 +274,11 @@ async function finalizeOutput(
   config: GenerationConfig,
 ): Promise<void> {
   const allCards = stateManager.getAllCards();
-  const dedupedCards = enforceRepetitionPolicy(allCards);
+  const policyCards = enforceRepetitionPolicy(allCards);
+  const { cards: dedupedCards, removed } = deduplicateCards(policyCards);
+  if (removed > 0) {
+    console.log(`[GENERATE] Removed ${removed} duplicate/near-duplicate cards`);
+  }
 
   const outputPath = config.outputFile ?? getDefaultOutputPath(config.inputFile);
   await writeCSV(dedupedCards, outputPath);

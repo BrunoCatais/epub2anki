@@ -113,3 +113,52 @@ export function enforceRepetitionPolicy(cards: Card[]): Card[] {
   // Return cards in original order, filtering to only kept ones
   return cards.filter((card) => keepSet.has(card));
 }
+
+/** Similarity threshold above which two card fronts are considered near-duplicates. */
+const NEAR_DUPLICATE_THRESHOLD = 0.80;
+
+/**
+ * Computes the normalized similarity (0–1) between two strings based on
+ * Levenshtein edit distance: `1 - (distance / maxLength)`.
+ */
+function similarity(a: string, b: string): number {
+  const maxLen = Math.max(a.length, b.length);
+  if (maxLen === 0) return 1;
+  return 1 - editDistance(a, b) / maxLen;
+}
+
+/**
+ * Removes exact and near-duplicate cards based on front-text similarity.
+ *
+ * Cards are compared pairwise; when two fronts exceed
+ * {@link NEAR_DUPLICATE_THRESHOLD} similarity, the **longer** card is dropped
+ * (shorter = simpler = better for flashcards). Original order is preserved.
+ *
+ * This handles cross-batch duplicates that the LLM cannot detect because
+ * batches are processed independently.
+ *
+ * @returns A new array with duplicates removed and the count of removed cards.
+ */
+export function deduplicateCards(cards: Card[]): { cards: Card[]; removed: number } {
+  const dominated = new Set<number>();
+
+  for (let i = 0; i < cards.length; i++) {
+    if (dominated.has(i)) continue;
+    for (let j = i + 1; j < cards.length; j++) {
+      if (dominated.has(j)) continue;
+      const sim = similarity(cards[i].front, cards[j].front);
+      if (sim >= NEAR_DUPLICATE_THRESHOLD) {
+        // Drop the longer card (keep simpler one)
+        if (cards[i].front.length > cards[j].front.length) {
+          dominated.add(i);
+          break; // card i is out, move on
+        } else {
+          dominated.add(j);
+        }
+      }
+    }
+  }
+
+  const kept = cards.filter((_, idx) => !dominated.has(idx));
+  return { cards: kept, removed: cards.length - kept.length };
+}

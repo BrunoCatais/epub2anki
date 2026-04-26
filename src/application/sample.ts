@@ -2,7 +2,7 @@
 
 import type { GenerationConfig, Card, Chapter } from '../domain/types.js';
 import { splitIntoBatches } from '../domain/candidates.js';
-import { enforceRepetitionPolicy } from '../domain/dedup.js';
+import { enforceRepetitionPolicy, deduplicateCards } from '../domain/dedup.js';
 import { parseEpub } from '../infra/epub/parser.js';
 import { createLLMClient } from '../infra/llm/client.js';
 import { buildCardPrompt, parseCardResponse } from '../infra/llm/prompts.js';
@@ -19,18 +19,52 @@ const BATCH_DELAY_MS = 2000;
 const MIN_SAMPLE_CHAPTER_LENGTH = 2000;
 
 /**
+ * Regex matching common chapter title patterns across western languages.
+ * Catches "Capitolo 1", "Chapter 3", "Chapitre 2", "Kapitel 5", "Capítulo 4", etc.
+ */
+const CHAPTER_TITLE_RE =
+  /cap[ií]tol|chapter|chapitre|kapitel|kapittel|hoofdstuk|глава|κεφάλαιο/i;
+
+/**
+ * Titles that look like raw filenames (e.g. "content0002.xhtml") — untitled front-matter.
+ */
+const FILENAME_TITLE_RE = /^[\w.-]+\.(xhtml|html|htm)$/i;
+
+/**
+ * Returns true if a chapter title looks like a real numbered/named chapter
+ * rather than front-matter (preface, translator's note, dedication, etc.).
+ */
+function isChapterTitle(title: string): boolean {
+  if (FILENAME_TITLE_RE.test(title)) return false;
+  return CHAPTER_TITLE_RE.test(title);
+}
+
+/**
  * Find the first substantive chapter — one long enough to contain real
  * narrative content rather than front-matter (copyright, dedication, etc.).
  *
- * Falls back to the longest chapter if none exceeds the threshold.
+ * Strategy:
+ * 1. Prefer the first chapter whose title matches a chapter pattern (e.g.
+ *    "Capitolo 1", "Chapter 3") AND is ≥ MIN_SAMPLE_CHAPTER_LENGTH chars.
+ * 2. If no chapter-titled chapter is long enough, fall back to the first
+ *    chapter ≥ MIN_SAMPLE_CHAPTER_LENGTH chars (original behavior).
+ * 3. Last resort: the longest chapter in the book.
  */
 function findFirstSubstantiveChapter(chapters: Chapter[]): Chapter {
+  // Prefer real chapter titles
+  const namedChapter = chapters.find(
+    (ch) =>
+      ch.text.length >= MIN_SAMPLE_CHAPTER_LENGTH && isChapterTitle(ch.title),
+  );
+  if (namedChapter) return namedChapter;
+
+  // Fallback: any chapter long enough
   const substantive = chapters.find(
     (ch) => ch.text.length >= MIN_SAMPLE_CHAPTER_LENGTH,
   );
   if (substantive) return substantive;
 
-  // Fallback: use the longest chapter available
+  // Last resort: longest chapter
   return chapters.reduce((longest, ch) =>
     ch.text.length > longest.text.length ? ch : longest,
   );
@@ -97,7 +131,13 @@ export async function runSample(config: GenerationConfig): Promise<Card[]> {
   }
 
   // 7. Apply repetition policy
-  const dedupedCards = enforceRepetitionPolicy(allCards);
+  const policyCards = enforceRepetitionPolicy(allCards);
+
+  // 8. Remove cross-batch duplicates (exact + near-duplicate fronts)
+  const { cards: dedupedCards, removed } = deduplicateCards(policyCards);
+  if (removed > 0) {
+    console.log(`[SAMPLE] Removed ${removed} duplicate/near-duplicate cards`);
+  }
 
   console.log(`[SAMPLE] Done! ${dedupedCards.length} cards generated`);
 

@@ -44,12 +44,12 @@ export function createProgram(): Command {
     .command('sample')
     .description('First chapter preview — ~10-20 cards')
     .argument('<file>', 'Path to .epub file')
-    .requiredOption('--source <lang>', 'Source language code')
-    .requiredOption('--target <lang>', 'Target language code')
+    .requiredOption('--book-lang <lang>', 'Book language code (card front)')
+    .requiredOption('--translation-lang <lang>', 'Translation language code (card back)')
     .option('--focus <mode>', 'vocabulary | grammar | both', 'both')
     .option('--output <path>', 'Output file path')
     .option('--max-cards <number>', 'Maximum number of cards to generate', parseInt)
-    .action(async (file: string, opts: { source: string; target: string; focus: string; output?: string; maxCards?: number }) => {
+    .action(async (file: string, opts: { bookLang: string; translationLang: string; focus: string; output?: string; maxCards?: number }) => {
       try {
         validateEpubFile(file);
 
@@ -60,8 +60,8 @@ export function createProgram(): Command {
 
         const config: GenerationConfig = {
           inputFile: file,
-          sourceLang: opts.source,
-          targetLang: opts.target,
+          bookLang: opts.bookLang,
+          translationLang: opts.translationLang,
           focus: opts.focus,
           maxCards: opts.maxCards,
         };
@@ -84,13 +84,13 @@ export function createProgram(): Command {
     .command('generate')
     .description('Full book processing')
     .argument('<file>', 'Path to .epub file')
-    .requiredOption('--source <lang>', 'Source language code')
-    .requiredOption('--target <lang>', 'Target language code')
+    .requiredOption('--book-lang <lang>', 'Book language code (card front)')
+    .requiredOption('--translation-lang <lang>', 'Translation language code (card back)')
     .option('--focus <mode>', 'vocabulary | grammar | both', 'both')
     .option('--output <path>', 'Output file path')
     .option('--max-cards <number>', 'Maximum number of cards to generate', parseInt)
     .option('--retry-errors', 'Retry only previously failed batches')
-    .action(async (file: string, opts: { source: string; target: string; focus: string; output?: string; maxCards?: number; retryErrors?: boolean }) => {
+    .action(async (file: string, opts: { bookLang: string; translationLang: string; focus: string; output?: string; maxCards?: number; retryErrors?: boolean }) => {
       try {
         validateEpubFile(file);
 
@@ -101,8 +101,8 @@ export function createProgram(): Command {
 
         const config: GenerationConfig = {
           inputFile: file,
-          sourceLang: opts.source,
-          targetLang: opts.target,
+          bookLang: opts.bookLang,
+          translationLang: opts.translationLang,
           focus: opts.focus,
           outputFile: opts.output,
           maxCards: opts.maxCards,

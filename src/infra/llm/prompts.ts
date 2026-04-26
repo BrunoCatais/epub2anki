@@ -34,8 +34,8 @@ export function buildCardPrompt(
   batch: CandidateBatch,
   config: GenerationConfig,
 ): string {
-  const source = langName(config.sourceLang);
-  const target = langName(config.targetLang);
+  const bookLang = langName(config.bookLang);
+  const translationLang = langName(config.translationLang);
 
   // Extract only the fields the LLM needs from each candidate
   const candidatesForPrompt = batch.candidates.map((c) => ({
@@ -49,8 +49,8 @@ export function buildCardPrompt(
 
   return `You are a language tutor creating Anki flashcards for a student.
 
-The student speaks ${source} and is learning ${target}.
-The source material is a book written in ${target}.
+The student speaks ${translationLang} and is learning ${bookLang}.
+The source material is a book written in ${bookLang}.
 
 Below is a list of vocabulary items and/or grammar patterns extracted from the book,
 along with example sentences where each item appears.
@@ -61,19 +61,19 @@ Your task:
    Focus on:
    - Intermediate/advanced vocabulary that appears naturally in the text
    - Idiomatic expressions hard to guess from individual words
-   - Words with nuanced meanings or false-friend potential between ${source} and ${target}
-   - Grammar patterns commonly misused by ${source} speakers
+   - Words with nuanced meanings or false-friend potential between ${translationLang} and ${bookLang}
+   - Grammar patterns commonly misused by ${translationLang} speakers
    Skip invented words, character-specific terms, or anything too obscure.
 
 2. For each selected item, create ONE flashcard:
-   - "front": a sentence in ${target} — MAXIMUM 12 words. Shorter is better.
-   - "back": a natural, idiomatic translation in ${source} — same length constraint.
+   - "front": a sentence in ${bookLang} — MAXIMUM 12 words. Shorter is better.
+   - "back": a natural, idiomatic translation in ${translationLang} — same length constraint.
    - REWRITE the sentence. Do NOT copy book text verbatim.
      Use the context to understand meaning, then compose a short, clear sentence
      that demonstrates the word/expression in a UNIVERSAL context.
      Replace character names and fictional places with generic subjects.
-   IMPORTANT: "front" MUST be in ${target}. "back" MUST be in ${source}. Never swap them.
-   The back translation must contain NO ${target} words — translate everything.
+   IMPORTANT: "front" MUST be in ${bookLang}. "back" MUST be in ${translationLang}. Never swap them.
+   The back translation must contain NO ${bookLang} words — translate everything.
 
 3. Quality checks:
    - Never produce the same sentence twice, even with minor word changes.
@@ -93,7 +93,7 @@ Candidates:
 ${candidatesJson}
 
 Return ONLY valid JSON:
-[{"front": "sentence in ${target}", "back": "translation in ${source}", "sourceItem": "...", "type": "vocab|grammar"}]`;
+[{"front": "sentence in ${bookLang}", "back": "translation in ${translationLang}", "sourceItem": "...", "type": "vocab|grammar"}]`;
 }
 
 /**

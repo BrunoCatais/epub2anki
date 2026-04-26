@@ -104,8 +104,8 @@ export function analyzeBook(
   // Concatenate all chapter texts
   const fullText = content.chapters.map((ch) => ch.text).join('\n\n');
 
-  // 1. Tokenize with target language
-  const tokens = tokenize(fullText, config.targetLang);
+  // 1. Tokenize with book language
+  const tokens = tokenize(fullText, config.bookLang);
 
   // 2. Extract sentences
   const sentences = extractSentences(fullText);
@@ -120,13 +120,13 @@ export function analyzeBook(
   );
 
   // 5. Filter stopwords
-  const filteredTokens = filterStopwords(tokens, config.targetLang);
+  const filteredTokens = filterStopwords(tokens, config.bookLang);
 
   // 6. Detect multi-word expressions (proper nouns passed for filtering)
-  const expressions = detectExpressions(fullText, frequency, config.targetLang, properNouns);
+  const expressions = detectExpressions(fullText, frequency, config.bookLang, properNouns);
 
   // 7. Detect stem groups for grammar candidates
-  const stemGroups = detectStemGroups(tokens, sentences, config.targetLang);
+  const stemGroups = detectStemGroups(tokens, sentences, config.bookLang);
 
   const uniqueTokens = frequency.counts.size;
   console.log(

@@ -1,4 +1,4 @@
-// domain/types.ts — Single source of truth for all core types and interfaces
+ // domain/types.ts — Single source of truth for all core types and interfaces
 
 export interface Chapter {
   id: string;
@@ -17,8 +17,8 @@ export type FocusMode = 'vocabulary' | 'grammar' | 'both';
 
 export interface GenerationConfig {
   inputFile: string;
-  sourceLang: string;
-  targetLang: string;
+  bookLang: string;
+  translationLang: string;
   focus: FocusMode;
   outputFile?: string;
   retryErrors?: boolean;
@@ -123,8 +123,8 @@ export interface ProcessingState {
   bookTitle: string;
   fileHash: string;
   config: {
-    sourceLang: string;
-    targetLang: string;
+    bookLang: string;
+    translationLang: string;
     focus: FocusMode;
   };
   createdAt: string;

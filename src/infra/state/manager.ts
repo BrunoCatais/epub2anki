@@ -72,8 +72,8 @@ export function createStateManager(
         bookTitle,
         fileHash,
         config: {
-          sourceLang: config.sourceLang,
-          targetLang: config.targetLang,
+          bookLang: config.bookLang,
+          translationLang: config.translationLang,
           focus: config.focus,
         },
         createdAt: now,

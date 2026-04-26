@@ -86,8 +86,8 @@ async function runGenerateInner(
     // Validate that hash and config match
     const configMatch =
       existingState.fileHash === fileHash &&
-      existingState.config.sourceLang === config.sourceLang &&
-      existingState.config.targetLang === config.targetLang &&
+      existingState.config.bookLang === config.bookLang &&
+      existingState.config.translationLang === config.translationLang &&
       existingState.config.focus === config.focus;
 
     if (!configMatch) {

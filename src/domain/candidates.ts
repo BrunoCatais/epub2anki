@@ -230,7 +230,7 @@ export function computeCandidateLimit(tokenCount: number, maxCards?: number): nu
   if (maxCards !== undefined) {
     return Math.max(Math.round(maxCards / 2.5), 20);
   }
-  return Math.max(Math.floor(tokenCount / 200), 100);
+  return Math.max(Math.floor(tokenCount / 80), 100);
 }
 
 /**

@@ -73,16 +73,16 @@ Your task:
    - Tricky grammar: subjunctive triggers, pronoun placement, preposition choices
    - Literary or formal vocabulary not common in everyday speech
 
-   It is BETTER to return 5 excellent cards than 15 mediocre ones.
-   Return an empty array [] if no candidate is genuinely challenging.
+   Return cards for ALL candidates that genuinely deserve one.
+   Do NOT artificially limit the count — if 15 candidates are challenging, return 15 cards.
+   But return an empty array [] if nothing is genuinely challenging.
 
 2. For each selected item, create ONE flashcard:
    - "front": a sentence in ${bookLang} — MAXIMUM 12 words. Shorter is better.
    - "back": a natural, idiomatic translation in ${translationLang} — same length constraint.
    - REWRITE the sentence. Do NOT copy book text verbatim.
-     Use the context to understand meaning, then compose a short, clear sentence
-     that demonstrates the word/expression in a UNIVERSAL context.
-     Replace character names and fictional places with generic subjects.
+      Use the context to understand meaning, then compose a short, clear sentence
+      that demonstrates the word/expression in context.
    IMPORTANT: "front" MUST be in ${bookLang}. "back" MUST be in ${translationLang}. Never swap them.
    The back translation must contain NO ${bookLang} words — translate everything.
 

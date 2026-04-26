@@ -47,23 +47,34 @@ export function buildCardPrompt(
 
   const candidatesJson = JSON.stringify(candidatesForPrompt, null, 2);
 
-  return `You are a language tutor creating Anki flashcards for a student.
+  return `You are a STRICT language tutor creating Anki flashcards. Your job is to DISCARD most candidates and only keep the genuinely challenging ones.
 
 The student speaks ${translationLang} and is learning ${bookLang}.
 The source material is a book written in ${bookLang}.
+Target level: B2-C1. The student already knows common vocabulary and basic grammar.
 
 Below is a list of vocabulary items and/or grammar patterns extracted from the book,
 along with example sentences where each item appears.
 
 Your task:
-1. Select the items most useful for a language learner at B1-B2 level.
-   SKIP items where all words would be known to an A2 student.
-   Focus on:
-   - Intermediate/advanced vocabulary that appears naturally in the text
-   - Idiomatic expressions hard to guess from individual words
-   - Words with nuanced meanings or false-friend potential between ${translationLang} and ${bookLang}
-   - Grammar patterns commonly misused by ${translationLang} speakers
-   Skip invented words, character-specific terms, or anything too obscure.
+1. FILTER AGGRESSIVELY — discard anything that is not truly challenging.
+   DISCARD:
+   - Any item where all words are among the 2000 most common words of ${bookLang}
+   - Basic/high-frequency verbs used in their literal sense (be, have, do, go, say, want, can, must)
+   - Simple everyday adjectives and nouns (big, small, good, bad, house, door, day, friend)
+   - Any sentence an A2 student could produce or understand without effort
+   - Regular verb conjugations that follow standard patterns
+   - Invented words, character-specific terms, or anything too obscure
+
+   KEEP ONLY:
+   - Words that would make a B1 learner pause and look up
+   - Idiomatic expressions that do NOT translate literally between ${translationLang} and ${bookLang}
+   - False friends or words with nuanced meaning differences between the two languages
+   - Tricky grammar: subjunctive triggers, pronoun placement, preposition choices
+   - Literary or formal vocabulary not common in everyday speech
+
+   It is BETTER to return 5 excellent cards than 15 mediocre ones.
+   Return an empty array [] if no candidate is genuinely challenging.
 
 2. For each selected item, create ONE flashcard:
    - "front": a sentence in ${bookLang} — MAXIMUM 12 words. Shorter is better.
@@ -81,13 +92,29 @@ Your task:
    - Vary sentence structures across cards.
    - Double-check gender agreement, conjugation, and prepositions in both languages.
 
+BAD card (too easy — A2 level, discard):
+  front: "Questo è molto importante."
+  back: "Isso é muito importante."
+
+BAD card (too easy — basic past tense, discard):
+  front: "Era seduto a tavola con gli altri."
+  back: "Estava sentado à mesa com os outros."
+
 BAD card (too long, verbatim, plot-specific):
   front: "Il signor Dursley era stato svegliato all'alba da un fischio acutissimo proveniente dalla camera di suo nipote."
   back: "O Sr. Dursley tinha sido acordado ao amanhecer por um chiado agudo vindo do quarto de seu sobrinho."
 
-GOOD card (short, rewritten, universal):
+GOOD card (challenging vocabulary — literary):
   front: "Un fischio acutissimo lo svegliò all'alba."
   back: "Um assobio agudo o acordou ao amanhecer."
+
+GOOD card (challenging — idiomatic expression):
+  front: "Non ne poteva più di aspettare."
+  back: "Não aguentava mais esperar."
+
+GOOD card (challenging — false friend / nuance):
+  front: "Ha provato a convincerlo, ma invano."
+  back: "Tentou convencê-lo, mas em vão."
 
 Candidates:
 ${candidatesJson}

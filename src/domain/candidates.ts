@@ -9,7 +9,7 @@ import type {
 } from './types.js';
 
 const MAX_CONTEXT_SENTENCES = 3;
-const DEFAULT_BATCH_SIZE = 25;
+const DEFAULT_BATCH_SIZE = 40;
 
 /** Regex for tokens that are purely numeric (including decimals, roman numerals). */
 const NUMERIC_RE = /^[\d.,]+$/;

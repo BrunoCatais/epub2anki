@@ -1,10 +1,10 @@
 {
-  "name": "book-cards",
+  "name": "epub2anki",
   "version": "0.1.0",
   "type": "module",
   "main": "dist/index.js",
   "bin": {
-    "book-cards": "dist/index.js"
+    "epub2anki": "dist/index.js"
   },
   "scripts": {
     "build": "tsc",

@@ -1,4 +1,4 @@
-# book-cards
+# epub2anki
 
 > Anki deck generator from epub books for language learning
 
@@ -30,7 +30,7 @@ A word or expression can appear in up to **2–3 cards**, each with a different 
 ### 1. Sample
 
 ```bash
-book-cards sample mybook.epub --source en --target fr --focus vocabulary
+epub2anki sample mybook.epub --source en --target fr --focus vocabulary
 ```
 
 - Processes the first chapter only
@@ -45,7 +45,7 @@ User reviews the sample CSV to check quality, sentence style, and relevance befo
 ### 3. Generate
 
 ```bash
-book-cards generate mybook.epub --source en --target fr --focus vocabulary
+epub2anki generate mybook.epub --source en --target fr --focus vocabulary
 ```
 
 - Shows estimated LLM cost and asks for confirmation
@@ -60,7 +60,7 @@ If interrupted or crashed, re-running the same `generate` command detects existi
 ### 5. Retry errors
 
 ```bash
-book-cards generate mybook.epub --source en --target fr --focus vocabulary --retry-errors
+epub2anki generate mybook.epub --source en --target fr --focus vocabulary --retry-errors
 ```
 
 Re-processes only the batches that failed, merges results, and regenerates the CSV.

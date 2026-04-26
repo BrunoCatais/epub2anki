@@ -35,7 +35,7 @@ export function createProgram(): Command {
   const program = new Command();
 
   program
-    .name('book-cards')
+    .name('epub2anki')
     .version('0.1.0')
     .description('Anki deck generator from epub books for language learning');
 

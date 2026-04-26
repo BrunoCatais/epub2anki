@@ -1,4 +1,4 @@
-# book-cards
+# epub2anki
 
 CLI that turns epub books into Anki flashcard decks for language learning.
 
@@ -20,13 +20,13 @@ cp .env.example .env
 
 ```bash
 # Preview with first chapter (~10-20 cards)
-book-cards sample mybook.epub --book-lang it --translation-lang pt --focus both
+epub2anki sample mybook.epub --book-lang it --translation-lang pt --focus both
 
 # Full book — shows cost estimate, then processes with checkpointing
-book-cards generate mybook.epub --book-lang it --translation-lang pt --focus both
+epub2anki generate mybook.epub --book-lang it --translation-lang pt --focus both
 
 # Retry only failed batches from a previous run
-book-cards generate mybook.epub --book-lang it --translation-lang pt --retry-errors
+epub2anki generate mybook.epub --book-lang it --translation-lang pt --retry-errors
 ```
 
 ### Focus modes

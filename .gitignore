@@ -1,6 +1,8 @@
 node_modules/
 dist/
+.epub2anki/
 .book-cards/
+.DS_Store
 .env
 *.epub
 *.csv

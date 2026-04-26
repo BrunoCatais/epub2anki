@@ -48,7 +48,7 @@ export function createStateManager(
   bookTitle: string,
 ): StateManager {
   const slug = slugify(config.inputFile);
-  const stateDir = join(process.cwd(), '.book-cards');
+  const stateDir = join(process.cwd(), '.epub2anki');
   const statePath = join(stateDir, `${slug}.state.json`);
 
   let state: ProcessingState;

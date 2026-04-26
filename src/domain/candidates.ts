@@ -41,6 +41,7 @@ function findContextSentences(
  */
 function buildVocabCandidates(
   analysis: AnalysisResult,
+  properNouns: Set<string>,
 ): Candidate[] {
   const seen = new Set<string>();
   const candidates: Candidate[] = [];
@@ -49,6 +50,8 @@ function buildVocabCandidates(
   for (const token of analysis.filteredTokens) {
     const lower = token.toLowerCase();
     if (seen.has(lower)) continue;
+    // Skip proper nouns
+    if (properNouns.has(lower)) continue;
     seen.add(lower);
 
     const freq = analysis.frequency.counts.get(token) ?? 1;
@@ -94,11 +97,15 @@ function buildVocabCandidates(
  */
 function buildGrammarCandidates(
   analysis: AnalysisResult,
+  properNouns: Set<string>,
 ): Candidate[] {
   const seen = new Set<string>();
   const candidates: Candidate[] = [];
 
   for (const group of analysis.stemGroups) {
+    // Skip stem groups where ANY form is a proper noun
+    if (group.forms.some((f) => properNouns.has(f.toLowerCase()))) continue;
+
     // Use joined forms as the item (e.g. "run / runs / running")
     const item = group.forms.join(' / ');
     const lower = item.toLowerCase();
@@ -160,7 +167,7 @@ function deduplicateCandidates(candidates: Candidate[]): Candidate[] {
  * Filter out low-quality candidates that are unlikely to produce useful flashcards.
  *
  * Removes:
- * - Items shorter than 2 characters (articles, single-letter noise)
+ * - Items shorter than 3 characters (articles, single-letter noise, tokenizer fragments)
  * - Purely numeric tokens (dates, page numbers, counts)
  * - Items with encoding artifacts or junk characters
  * - Items with no context sentences (LLM can't create meaningful cards)
@@ -173,14 +180,15 @@ function filterLowQualityCandidates(
   const isLargeBook = tokenCount >= 50_000;
 
   return candidates.filter((c) => {
-    // Too short — articles, single letters, noise
-    if (c.item.length < 2) return false;
+    // Too short — articles, single letters, tokenizer fragments (e.g. "pi", "me", "et")
+    if (c.item.length < 3) return false;
 
     // Purely numeric
     if (NUMERIC_RE.test(c.item)) return false;
 
     // Contains encoding artifacts or junk characters (but allow hyphens, apostrophes)
-    if (JUNK_RE.test(c.item)) return false;
+    // Skip junk check for grammar candidates — their items contain '/' separators by design
+    if (c.type !== 'grammar' && JUNK_RE.test(c.item)) return false;
 
     // No context sentences — LLM can't demonstrate the word in use
     if (c.contextSentences.length === 0) return false;
@@ -245,15 +253,17 @@ export function buildCandidates(
   let vocab: Candidate[] = [];
   let grammar: Candidate[] = [];
 
+  const properNouns = analysis.properNouns;
+
   if (config.focus === 'vocabulary' || config.focus === 'both') {
-    vocab = buildVocabCandidates(analysis);
+    vocab = buildVocabCandidates(analysis, properNouns);
     vocab = filterLowQualityCandidates(vocab, tokenCount);
     vocab = deduplicateCandidates(vocab);
     vocab = sortByBalancedScore(vocab);
   }
 
   if (config.focus === 'grammar' || config.focus === 'both') {
-    grammar = buildGrammarCandidates(analysis);
+    grammar = buildGrammarCandidates(analysis, properNouns);
     grammar = filterLowQualityCandidates(grammar, tokenCount);
     grammar = deduplicateCandidates(grammar);
     grammar = sortByBalancedScore(grammar);

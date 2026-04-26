@@ -57,6 +57,7 @@ export interface AnalysisResult {
   expressions: Expression[];
   stemGroups: StemGroup[];
   tokenCount: number;
+  properNouns: Set<string>;
 }
 
 export type CandidateType = 'word' | 'expression' | 'grammar';

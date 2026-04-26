@@ -34,6 +34,7 @@ export function detectExpressions(
   text: string,
   freqMap: FrequencyMap,
   lang: string,
+  properNouns?: Set<string>,
 ): Expression[] {
   const totalTokens = freqMap.ranked.reduce((sum, e) => sum + e.count, 0);
 
@@ -60,6 +61,9 @@ export function detectExpressions(
       const firstFiltered = filterStopwords([tokens[0]], lang);
       const lastFiltered = filterStopwords([tokens[tokens.length - 1]], lang);
       if (firstFiltered.length === 0 || lastFiltered.length === 0) continue;
+
+      // Skip n-grams where ANY token is a proper noun
+      if (properNouns && tokens.some((t) => properNouns.has(t.toLowerCase()))) continue;
 
       // Calculate PMI
       const pmi = computePMI(tokens, count, totalNgrams, freqMap, totalTokens);

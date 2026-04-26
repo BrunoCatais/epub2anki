@@ -8,7 +8,7 @@ interface ModelPricing {
   outputPerMillion: number;
 }
 
-/** Pricing map for known Bedrock models. */
+/** Pricing map for known Bedrock models (Prices per 1M tokens). */
 const MODEL_PRICING: Record<string, ModelPricing> = {
   'us.anthropic.claude-3-5-haiku-20241022-v1:0': {
     inputPerMillion: 0.80,
@@ -30,9 +30,29 @@ const MODEL_PRICING: Record<string, ModelPricing> = {
     inputPerMillion: 0.035,
     outputPerMillion: 0.14,
   },
+  'amazon.nova-2-lite-v1:0': {
+    inputPerMillion: 0.33,  // Updated from 0.30
+    outputPerMillion: 2.75,  // Updated from 2.50
+  },
+  'anthropic.claude-haiku-4-5-20251001-v1:0': {
+    inputPerMillion: 1.00,  // Updated from 0.80
+    outputPerMillion: 5.00,  // Updated from 4.00
+  },
+  'meta.llama4-scout-17b-instruct-v1:0': {
+    inputPerMillion: 0.17,  // Updated from 0.15
+    outputPerMillion: 0.66,  // Updated from 0.15
+  },
 };
 
 const DEFAULT_MODEL = 'amazon.nova-micro-v1:0';
+
+/**
+ * Strips inference profile region prefixes (e.g. `us.`, `global.`) from model IDs
+ * so pricing/config lookups work with both raw model IDs and profile IDs.
+ */
+function stripRegionPrefix(modelId: string): string {
+  return modelId.replace(/^(us|global|eu|ap)\./, '');
+}
 
 /**
  * Returns the pricing for the given model name.
@@ -40,7 +60,7 @@ const DEFAULT_MODEL = 'amazon.nova-micro-v1:0';
  */
 export function getPricingForModel(modelName?: string): ModelPricing {
   const resolved = modelName ?? process.env.BEDROCK_MODEL_ID ?? DEFAULT_MODEL;
-  return MODEL_PRICING[resolved] ?? MODEL_PRICING[DEFAULT_MODEL];
+  return MODEL_PRICING[resolved] ?? MODEL_PRICING[stripRegionPrefix(resolved)] ?? MODEL_PRICING[DEFAULT_MODEL];
 }
 
 /**

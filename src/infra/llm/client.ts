@@ -9,6 +9,23 @@ import { withRetry } from './retry.js';
 
 const DEFAULT_MODEL = 'amazon.nova-micro-v1:0';
 
+/** Per-model output token limits (Bedrock enforced). */
+const MODEL_MAX_TOKENS: Record<string, number> = {
+  'amazon.nova-micro-v1:0': 5120,
+  'amazon.nova-lite-v1:0': 5120,
+  'amazon.nova-2-lite-v1:0': 8192,
+  'anthropic.claude-3-haiku-20240307-v1:0': 4096,
+  'anthropic.claude-3-5-haiku-20241022-v1:0': 8192,
+  'anthropic.claude-haiku-4-5-20251001-v1:0': 8192,
+  'meta.llama4-scout-17b-instruct-v1:0': 8000,
+};
+const DEFAULT_MAX_TOKENS = 4096;
+
+/** Strips inference profile region prefixes (e.g. `us.`, `global.`) from model IDs. */
+function stripRegionPrefix(modelId: string): string {
+  return modelId.replace(/^(us|global|eu|ap)\./, '');
+}
+
 /**
  * Creates an LLM client wrapping the AWS Bedrock Converse API.
  *
@@ -45,7 +62,7 @@ export function createLLMClient(
             },
           ],
           inferenceConfig: {
-            maxTokens: 8192,
+            maxTokens: MODEL_MAX_TOKENS[resolvedModel] ?? MODEL_MAX_TOKENS[stripRegionPrefix(resolvedModel)] ?? DEFAULT_MAX_TOKENS,
           },
         });
 

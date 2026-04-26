@@ -1,4 +1,4 @@
-// infra/llm/cost.ts — Token counting and cost estimation for Gemini API
+// infra/llm/cost.ts — Token counting and cost estimation for Bedrock API
 
 import type { LLMClient } from '../../domain/types.js';
 
@@ -8,28 +8,44 @@ interface ModelPricing {
   outputPerMillion: number;
 }
 
-/** Pricing map for known Gemini models (paid tier, text-only). */
+/** Pricing map for known Bedrock models. */
 const MODEL_PRICING: Record<string, ModelPricing> = {
-  'gemini-2.0-flash':      { inputPerMillion: 0.10,  outputPerMillion: 0.40 },
-  'gemini-2.0-flash-lite': { inputPerMillion: 0.075, outputPerMillion: 0.30 },
-  'gemini-2.5-flash':      { inputPerMillion: 0.15,  outputPerMillion: 0.60 },
-  'gemini-2.5-pro':        { inputPerMillion: 1.25,  outputPerMillion: 10.00 },
+  'us.anthropic.claude-3-5-haiku-20241022-v1:0': {
+    inputPerMillion: 0.80,
+    outputPerMillion: 4.00,
+  },
+  'anthropic.claude-3-5-haiku-20241022-v1:0': {
+    inputPerMillion: 0.80,
+    outputPerMillion: 4.00,
+  },
+  'us.anthropic.claude-3-5-sonnet-20241022-v2:0': {
+    inputPerMillion: 3.00,
+    outputPerMillion: 15.00,
+  },
+  'amazon.nova-lite-v1:0': {
+    inputPerMillion: 0.06,
+    outputPerMillion: 0.24,
+  },
+  'amazon.nova-micro-v1:0': {
+    inputPerMillion: 0.035,
+    outputPerMillion: 0.14,
+  },
 };
 
-const DEFAULT_MODEL = 'gemini-2.0-flash';
+const DEFAULT_MODEL = 'amazon.nova-micro-v1:0';
 
 /**
  * Returns the pricing for the given model name.
- * Falls back to `gemini-2.0-flash` pricing for unknown models.
+ * Falls back to `amazon.nova-micro-v1:0` pricing for unknown models.
  */
 export function getPricingForModel(modelName?: string): ModelPricing {
-  const resolved = modelName ?? process.env.GEMINI_MODEL ?? DEFAULT_MODEL;
+  const resolved = modelName ?? process.env.BEDROCK_MODEL_ID ?? DEFAULT_MODEL;
   return MODEL_PRICING[resolved] ?? MODEL_PRICING[DEFAULT_MODEL];
 }
 
 /**
  * Counts the number of tokens in a prompt using the LLM client's tokenizer.
- * This is a free operation — no generation cost.
+ * Uses a character-based heuristic for Bedrock (~4 chars/token).
  */
 export async function countPromptTokens(
   client: LLMClient,
@@ -40,7 +56,7 @@ export async function countPromptTokens(
 
 /**
  * Calculates the estimated USD cost for a given number of input and output tokens.
- * Resolves pricing from the model name (env or explicit), falls back to Flash.
+ * Resolves pricing from the model name (env or explicit), falls back to Nova Micro.
  */
 export function calculateCost(
   inputTokens: number,

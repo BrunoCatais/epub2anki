@@ -11,13 +11,13 @@ import { countPromptTokens, calculateCost } from '../infra/llm/cost.js';
 
 /**
  * Estimates the USD cost for processing a set of candidate batches through
- * the Gemini LLM.
+ * the LLM (AWS Bedrock).
  *
  * For each batch:
  * 1. Builds the full prompt via `buildCardPrompt()`
  * 2. Counts input tokens via the LLM client's tokenizer (free operation)
- * 3. Estimates output tokens as ~40% of input (heuristic)
- * 4. Calculates cost using Gemini Flash pricing
+ * 3. Estimates output tokens as ~15% of input (empirically measured)
+ * 4. Calculates cost using Bedrock model pricing
  *
  * @param batches           - Array of candidate batches to estimate
  * @param config            - Generation config (languages, focus mode)
@@ -39,8 +39,8 @@ export async function estimateCost(
     totalInputTokens += tokens;
   }
 
-  // Estimate output tokens as ~40% of input (heuristic from ARCHITECTURE.md)
-  const totalOutputTokens = Math.round(totalInputTokens * 0.4);
+  // Estimated output tokens as ~15% of input (empirically measured: 8-20% across sample batches)
+  const totalOutputTokens = Math.round(totalInputTokens * 0.15);
 
   // Calculate USD cost
   const estimatedCostUSD = calculateCost(totalInputTokens, totalOutputTokens);

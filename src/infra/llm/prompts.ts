@@ -2,15 +2,40 @@
 
 import type { CandidateBatch, GenerationConfig, Card } from '../../domain/types.js';
 
+/** Maps ISO 639-1 codes to full language names for clearer prompts. */
+const LANG_NAMES: Record<string, string> = {
+  af: 'Afrikaans', ar: 'Arabic', bg: 'Bulgarian', ca: 'Catalan',
+  cs: 'Czech', da: 'Danish', de: 'German', el: 'Greek',
+  en: 'English', es: 'Spanish', et: 'Estonian', fi: 'Finnish',
+  fr: 'French', ga: 'Irish', gl: 'Galician', he: 'Hebrew',
+  hi: 'Hindi', hr: 'Croatian', hu: 'Hungarian', id: 'Indonesian',
+  it: 'Italian', ja: 'Japanese', ko: 'Korean', la: 'Latin',
+  lt: 'Lithuanian', lv: 'Latvian', nl: 'Dutch', no: 'Norwegian',
+  pl: 'Polish', pt: 'Portuguese', ro: 'Romanian', ru: 'Russian',
+  sk: 'Slovak', sl: 'Slovenian', sv: 'Swedish', th: 'Thai',
+  tr: 'Turkish', uk: 'Ukrainian', vi: 'Vietnamese', zh: 'Chinese',
+};
+
+/** Resolves a language code to its full name, falling back to the code itself. */
+function langName(code: string): string {
+  return LANG_NAMES[code.toLowerCase()] ?? code;
+}
+
 /**
  * Builds the card-generation prompt for a single batch of candidates.
- * Uses the exact template from ARCHITECTURE.md section 7.
+ *
+ * The prompt instructs the LLM to:
+ * - Target B1-B2 learners, skipping items an A2 student would already know
+ * - Rewrite sentences in universal contexts (no verbatim book quotes)
+ * - Keep sentences ≤ 12 words, produce exactly ONE card per selected item
+ * - Avoid duplicates, vary structure, and double-check grammar in both languages
  */
 export function buildCardPrompt(
   batch: CandidateBatch,
   config: GenerationConfig,
 ): string {
-  const { sourceLang, targetLang } = config;
+  const source = langName(config.sourceLang);
+  const target = langName(config.targetLang);
 
   // Extract only the fields the LLM needs from each candidate
   const candidatesForPrompt = batch.candidates.map((c) => ({
@@ -24,32 +49,51 @@ export function buildCardPrompt(
 
   return `You are a language tutor creating Anki flashcards for a student.
 
-Student's native language: ${sourceLang}
-Language being learned: ${targetLang}
+The student speaks ${source} and is learning ${target}.
+The source material is a book written in ${target}.
 
-Below is a list of vocabulary items and/or grammar patterns extracted from a book,
-along with example sentences from the book where each item appears.
+Below is a list of vocabulary items and/or grammar patterns extracted from the book,
+along with example sentences where each item appears.
 
 Your task:
-1. Select the items most useful for a language learner. Prioritize words and expressions
-   the learner is UNLIKELY to already know — skip basic/common words that any beginner
-   would recognize. Focus on:
-   - Intermediate and advanced vocabulary that appears naturally in the text
-   - Idiomatic expressions that are hard to guess from individual words
-   - Words with nuanced meanings or false-friend potential between ${sourceLang} and ${targetLang}
-   - Grammar patterns that are tricky or commonly misused by ${sourceLang} speakers
-   Skip anything too obscure or highly specialized.
-2. For each selected item, create 2-3 flashcard pairs:
-   - Front: a short, clear sentence in ${targetLang} that demonstrates the item
-   - Back: the translation in ${sourceLang}
-   - Base the sentence on the provided context, but simplify if needed for a learner
-3. Ensure variety — do not repeat the same sentence structure across cards.
+1. Select the items most useful for a language learner at B1-B2 level.
+   SKIP items where all words would be known to an A2 student.
+   Focus on:
+   - Intermediate/advanced vocabulary that appears naturally in the text
+   - Idiomatic expressions hard to guess from individual words
+   - Words with nuanced meanings or false-friend potential between ${source} and ${target}
+   - Grammar patterns commonly misused by ${source} speakers
+   Skip invented words, character-specific terms, or anything too obscure.
+
+2. For each selected item, create ONE flashcard:
+   - "front": a sentence in ${target} — MAXIMUM 12 words. Shorter is better.
+   - "back": a natural, idiomatic translation in ${source} — same length constraint.
+   - REWRITE the sentence. Do NOT copy book text verbatim.
+     Use the context to understand meaning, then compose a short, clear sentence
+     that demonstrates the word/expression in a UNIVERSAL context.
+     Replace character names and fictional places with generic subjects.
+   IMPORTANT: "front" MUST be in ${target}. "back" MUST be in ${source}. Never swap them.
+   The back translation must contain NO ${target} words — translate everything.
+
+3. Quality checks:
+   - Never produce the same sentence twice, even with minor word changes.
+   - Each card must teach a DIFFERENT word, expression, or grammar point.
+   - Vary sentence structures across cards.
+   - Double-check gender agreement, conjugation, and prepositions in both languages.
+
+BAD card (too long, verbatim, plot-specific):
+  front: "Il signor Dursley era stato svegliato all'alba da un fischio acutissimo proveniente dalla camera di suo nipote."
+  back: "O Sr. Dursley tinha sido acordado ao amanhecer por um chiado agudo vindo do quarto de seu sobrinho."
+
+GOOD card (short, rewritten, universal):
+  front: "Un fischio acutissimo lo svegliò all'alba."
+  back: "Um assobio agudo o acordou ao amanhecer."
 
 Candidates:
 ${candidatesJson}
 
 Return ONLY valid JSON:
-[{"front": "...", "back": "...", "sourceItem": "...", "type": "vocab|grammar"}]`;
+[{"front": "sentence in ${target}", "back": "translation in ${source}", "sourceItem": "...", "type": "vocab|grammar"}]`;
 }
 
 /**

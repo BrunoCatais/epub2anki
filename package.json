@@ -12,7 +12,7 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.24.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1037.0",
     "commander": "^13.1.0",
     "csv-stringify": "^6.5.2",
     "epub2": "^3.0.2",
